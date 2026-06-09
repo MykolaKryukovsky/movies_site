@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    # Применяем миграции и запускаем асинхронный сервер Uvicorn
+    command: >
+      sh -c "python manage.py makemigrations movies &&
+             python manage.py migrate &&
+             uvicorn movie_project.asgi:application --host 0.0.0.0 --port 8000 --reload"
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgres://movie_user:movie_password@db:5432/movie_db
+      - REDIS_URL=redis://redis:6379/0
+      - SECRET_KEY=django-insecure-super-secret-key-12345
+    depends_on:
+      - db
+      - redis
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_DB=movie_db
+      - POSTGRES_USER=movie_user
+      - POSTGRES_PASSWORD=movie_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+volumes:
+  postgres_data:
+  redis_data:
